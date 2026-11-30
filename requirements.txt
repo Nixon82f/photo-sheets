@@ -1,0 +1,2 @@
+# Dependencia de ejecución. tkinter viene con Python (en Debian/Ubuntu: python3-tk).
+Pillow>=9.0

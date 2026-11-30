@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Resultados de la herramienta (nunca se versionan fotos ni PDFs generados)
+*.pdf
+!docs/**
+_tmp/
+error.log
+
+# Ruta a un Python local con Pillow (cada PC tiene la suya)
+python-path.txt
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,9 @@
+# Normaliza finales de linea al clonar en cualquier sistema
+* text=auto
+
+*.sh    text eol=lf
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+*.png   binary
+*.jpg   binary
+*.pdf   binary

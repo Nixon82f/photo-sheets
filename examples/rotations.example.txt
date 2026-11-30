@@ -1,0 +1,17 @@
+# Ejemplo de archivo de giros. Copialo como "rotations.txt" al lado del PDF.
+#
+# Formato:   <numero de foto> <grados en sentido horario>
+#   negativo = gira a la izquierda (contra-reloj)
+#   numero de foto = orden en que aparecen en el PDF (1 = primera pagina)
+#
+# Todo lo que sigue a un '#' se ignora, asi que podes dejar tus propias notas.
+
+# de costado, girar a la izquierda
+4    -90
+6    -90
+
+# de costado, girar a la derecha
+37    90
+
+# al reves
+23   180
