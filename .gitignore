@@ -15,6 +15,10 @@ env/
 _tmp/
 error.log
 
+# Armado de binarios / carpetas portables (pesan decenas de MB)
+_build/
+dist/
+
 # Ruta a un Python local con Pillow (cada PC tiene la suya)
 python-path.txt
 
