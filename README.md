@@ -25,10 +25,30 @@ y Pillow: no hace falta poppler, Ghostscript, PyMuPDF ni nada parecido.
 
 ## Instalación
 
+### Sin instalar nada (lo más fácil)
+
+En **[Releases](../../releases)** hay un ejecutable por sistema, armado
+automáticamente desde este repo:
+
+| Sistema | Archivo | Qué hacer |
+| --- | --- | --- |
+| Windows | `photo-sheets-gui-windows.exe` | doble clic. No necesita Python |
+| Windows (sin ventana) | `photo-sheets-windows.exe` | arrastrarle un PDF o una carpeta de fotos |
+| Linux | `photo-sheets-gui-linux` | `chmod +x` y ejecutar |
+| macOS | `photo-sheets-gui-macos` | `chmod +x` y ejecutar |
+
+Los binarios no necesitan Python instalado: llevan todo adentro. Si Windows
+SmartScreen avisa que "no se reconoce la aplicación", es porque el ejecutable no
+está firmado; se puede seguir con *Más información → Ejecutar de todas formas*.
+
+También podés arrastrarle fotos o un PDF al ejecutable y se abre ya cargado.
+
+### Con Python
+
 Solo necesitás **Python 3.9 o más** con **Pillow** y **tkinter** (tkinter viene
 incluido con Python en Windows y macOS).
 
-### Windows
+#### Windows
 
 1. Instalá Python desde <https://python.org> marcando **"Add Python to PATH"**.
 2. Doble clic en `Abrir-hojas-de-fotos.cmd`. Si falta Pillow, el propio archivo
@@ -37,7 +57,11 @@ incluido con Python en Windows y macOS).
    py -m pip install Pillow
    ```
 
-### Linux
+> Si en tu PC hay varios Python y el de `PATH` no tiene Pillow, escribí la ruta
+> del que sí sirve en un archivo `python-path.txt` junto al `.cmd`. Los
+> lanzadores también aceptan la variable `PHOTOSHEETS_PYTHON`.
+
+#### Linux
 
 ```bash
 sudo apt install python3 python3-tk python3-pil      # Debian / Ubuntu
@@ -52,24 +76,46 @@ Para tenerlo en el menú de aplicaciones:
 ./instalar-menu-linux.sh --escritorio # menú + icono en el escritorio
 ```
 
-### macOS
+#### macOS
 
 ```bash
 python3 -m pip install Pillow
 ./abrir-hojas-de-fotos.sh
 ```
 
-### Con pip, en cualquier sistema
+#### Con pip, en cualquier sistema
 
 ```bash
-pip install .
-photo-sheets            # version sin ventana
-photo-sheets-gui        # la ventana
+pip install .                 # o: pip install ".[heic]" para fotos de iPhone
+photo-sheets                  # version sin ventana
+photo-sheets-gui              # la ventana
+```
+
+## Qué se le puede dar
+
+Las tres cosas se pueden mezclar en la misma corrida, y el orden en que las
+agregás es el orden de las fotos:
+
+| Entrada | Cómo |
+| --- | --- |
+| **Un PDF** con una foto por página | botón *Agregar PDF…*, o arrastrarlo |
+| **Varias fotos sueltas** (JPG/PNG/TIFF/WebP…) | botón *Agregar fotos…*, seleccionando varias con Ctrl o Shift |
+| **Una carpeta entera** | botón *Agregar carpeta…*, o arrastrarla |
+
+Dentro de una carpeta el orden es **natural**: `foto2.jpg` va antes que
+`foto10.jpg` (no como el orden alfabético, que pondría `foto10` primero). Los
+archivos que agregás a mano quedan en el orden en que los elegiste.
+
+Si tenés fotos de iPhone en **HEIC**, instalá el extra y se abren solas:
+
+```bash
+pip install pillow-heif      # o al instalar: pip install ".[heic]"
 ```
 
 ## Uso: la ventana
 
-1. **Agregar PDF…** (o arrastrá un PDF sobre `Abrir-hojas-de-fotos.cmd`).
+1. **Agregar PDF…**, **Agregar fotos…** o **Agregar carpeta…** (o arrastrá algo
+   sobre `Abrir-hojas-de-fotos.cmd` / el `.exe`).
 2. En **Diseño**, ajustá lo que quieras: columnas y filas, tamaño de hoja
    (Carta, A4, Legal, Tabloide, A3, A5, 4×6, 5×7 o medidas propias), orientación,
    margen, espacio entre fotos, marco, numeración, dpi y calidad.
@@ -150,8 +196,26 @@ Abrir-hojas-de-fotos.cmd   ventana (Windows)
 abrir-hojas-de-fotos.sh    ventana (Linux/macOS)
 Hacer-hojas.cmd            sin ventana (Windows, arrastrar y soltar)
 hacer-hojas.sh             sin ventana (Linux/macOS)
+packaging/                 armado de los .exe con PyInstaller
 tests/                     tests automáticos
 examples/                  generador de PDF de demo y ejemplo de rotations.txt
+```
+
+### Los ejecutables de Releases
+
+Los binarios no se guardan en el repo: los arma GitHub Actions con PyInstaller
+en cada sistema, así cada uno lleva su propio Python adentro.
+
+```bash
+python packaging/build_binaries.py     # local; requiere pip install pyinstaller
+```
+
+El workflow `.github/workflows/release.yml` corre en cada tag `v*` (y a mano
+desde la pestaña *Actions*). Si publicás una versión:
+
+```bash
+git tag v1.0.0
+git push --tags
 ```
 
 ## Tests
@@ -179,21 +243,30 @@ MIT — ver [LICENSE](LICENSE).
 
 ## English
 
-**Photo Sheets** turns a PDF whose pages hold one photo each (a phone "scan" of
-loose pictures) into printable sheets with several photos per page — 6 by
-default — or reads a folder of images. It also lets you straighten photos
-interactively, because scanned PDFs carry no rotation information.
+**Photo Sheets** turns photos into printable sheets with several photos per
+page — 6 by default. Input can be a PDF whose pages hold one photo each (a phone
+"scan" of loose pictures), **a folder of images, or a bunch of individual image
+files**; they can be mixed, and the order you add them is the order on the
+sheets. It also lets you straighten photos interactively, because scanned PDFs
+carry no rotation information.
 
-- Windows: double-click `Abrir-hojas-de-fotos.cmd` (Python 3 + Pillow).
-- Linux/macOS: `./abrir-hojas-de-fotos.sh` (needs `python3-tk` on Debian/Ubuntu).
-- Or `pip install .` and use `photo-sheets` / `photo-sheets-gui`.
+- **No Python needed:** download a prebuilt executable from *Releases*
+  (`photo-sheets-gui-windows.exe`, `photo-sheets-gui-linux`,
+  `photo-sheets-gui-macos`). Drag files onto it to start with them loaded.
+- With Python: `pip install .` and use `photo-sheets` / `photo-sheets-gui`, or
+  the `.cmd` / `.sh` launchers in the repo.
+- Loose images: folders are sorted naturally (`foto2` before `foto10`); HEIC from
+  iPhones works with `pip install ".[heic]"`.
 - No PDF library required: the extractor is implemented in `photo_sheets/engine.py`.
 - The GUI is in Spanish; the CLI and code are in English.
 - Tests: `python -m unittest discover -s tests -v`.
+- Binaries are built by GitHub Actions on every `v*` tag (see
+  `.github/workflows/release.yml`).
 
 ```bash
 photo-sheets Pictures.pdf --cols 2 --rows 3 --page letter
-photo-sheets Pictures.pdf --fit cover --frame --jpg-dir sheets
+photo-sheets ./fotos --fit cover --frame --jpg-dir sheets
+photo-sheets a.jpg b.jpg c.jpg --cols 2 --rows 2
 ```
 
 MIT licensed.

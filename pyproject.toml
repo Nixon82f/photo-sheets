@@ -31,6 +31,8 @@ photo-sheets-gui = "photo_sheets.gui:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+build = ["pyinstaller>=6"]
+heic = ["pillow-heif>=0.13"]
 
 [tool.setuptools]
 packages = ["photo_sheets"]

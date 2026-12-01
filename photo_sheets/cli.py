@@ -38,7 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
                "  photo-sheets ./photos --page a4 --margin 0.3 --frame\n"
                "  photo-sheets Pictures.pdf --rotate @rotations.txt\n",
     )
-    p.add_argument("inputs", nargs="+", help="PDF file(s) and/or image folders")
+    p.add_argument("inputs", nargs="+",
+                   help="PDF file(s), image folders, and/or individual image files; the "
+                        "order given is the order in the sheets (folders are sorted "
+                        "naturally, so foto2 comes before foto10)")
     p.add_argument("-o", "--output", help="output PDF path (default: <input>_CxR.pdf)")
     p.add_argument("--cols", type=int, default=2, help="columns per page (default 2)")
     p.add_argument("--rows", type=int, default=3, help="rows per page (default 3)")

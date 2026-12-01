@@ -1,0 +1,72 @@
+name: Release
+
+# Arma ejecutables para quien no tiene Python instalado.
+# - Manual: pestaña Actions -> Release -> Run workflow (deja los binarios como artifacts)
+# - Con tag:  git tag v1.0.0 && git push --tags  (ademas crea el Release con los archivos)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Binarios para ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install Pillow pyinstaller
+
+      - name: Armar los ejecutables
+        run: python packaging/build_binaries.py
+
+      - name: Probar el ejecutable de consola
+        shell: bash
+        run: |
+          python examples/make_demo_pdf.py 6 examples/demo-fotos.pdf
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            ./dist/photo-sheets-windows.exe examples/demo-fotos.pdf -o demo-out.pdf
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            ./dist/photo-sheets-macos examples/demo-fotos.pdf -o demo-out.pdf
+          else
+            ./dist/photo-sheets-linux examples/demo-fotos.pdf -o demo-out.pdf
+          fi
+          test -s demo-out.pdf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binarios-${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publicar el Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

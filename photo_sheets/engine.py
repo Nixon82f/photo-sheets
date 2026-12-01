@@ -30,7 +30,18 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("This tool needs Pillow.  Install it with:  pip install Pillow")
 
-IMAGE_EXTS = {".jpg", ".jpeg", ".jpe", ".png", ".tif", ".tiff", ".bmp", ".webp", ".gif"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".jpe", ".png", ".tif", ".tiff", ".bmp",
+              ".webp", ".gif", ".heic", ".heif"}
+
+# Los iPhone guardan en HEIC: si pillow-heif esta instalado, Pillow lo entiende.
+HEIF_OK = False
+try:  # pragma: no cover - depende de un extra opcional
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+    HEIF_OK = True
+except Exception:
+    pass
 
 # inches, portrait orientation
 PAGE_SIZES = {
@@ -45,6 +56,12 @@ PAGE_SIZES = {
     "4x6": (4.0, 6.0),
     "5x7": (5.0, 7.0),
 }
+
+
+def natural_key(name: str):
+    """Ordena como una persona: foto2 antes que foto10."""
+    return [int(part) if part.isdigit() else part.lower()
+            for part in re.split(r"(\d+)", name)]
 
 
 # --------------------------------------------------------------------------
@@ -428,13 +445,19 @@ def parse_rotations(specs: list[str] | None) -> dict[int, int]:
 
 
 def load_photos(paths: list[str], verbose: bool = True) -> list[tuple[str, Image.Image]]:
+    """Carga fotos de PDFs, carpetas y/o archivos sueltos, en ese orden.
+
+    El orden de la lista manda: dentro de una carpeta se ordena natural
+    (foto2 antes que foto10); los archivos sueltos quedan en el orden dado.
+    """
     photos: list[tuple[str, Image.Image]] = []
     for path in paths:
         if os.path.isdir(path):
             names = sorted(
-                n for n in os.listdir(path)
-                if os.path.splitext(n)[1].lower() in IMAGE_EXTS
-                and not n.startswith(".")
+                (n for n in os.listdir(path)
+                 if os.path.splitext(n)[1].lower() in IMAGE_EXTS
+                 and not n.startswith(".")),
+                key=natural_key,
             )
             if verbose:
                 print(f"  {path}: {len(names)} image file(s)")
@@ -445,7 +468,7 @@ def load_photos(paths: list[str], verbose: bool = True) -> list[tuple[str, Image
                         im.load()
                         photos.append((name, _prepare(im)))
                 except Exception as exc:
-                    print(f"  ! skipped {name}: {exc}", file=sys.stderr)
+                    print(f"  ! skipped {name}: {_hint(name, exc)}", file=sys.stderr)
         elif path.lower().endswith(".pdf"):
             found = images_from_pdf(path)
             if verbose:
@@ -460,8 +483,16 @@ def load_photos(paths: list[str], verbose: bool = True) -> list[tuple[str, Image
                     im.load()
                     photos.append((os.path.basename(path), _prepare(im)))
             except Exception as exc:
-                print(f"  ! skipped {path}: {exc}", file=sys.stderr)
+                print(f"  ! skipped {path}: {_hint(path, exc)}", file=sys.stderr)
     return photos
+
+
+def _hint(name: str, exc: Exception) -> str:
+    """Mensaje de error con una pista cuando el formato necesita un extra."""
+    if os.path.splitext(name)[1].lower() in (".heic", ".heif") and not HEIF_OK:
+        return (f"formato HEIC sin soporte; instalá el extra: "
+                f"pip install pillow-heif  ({exc})")
+    return str(exc)
 
 
 # --------------------------------------------------------------------------

@@ -51,6 +51,9 @@ PAGE_BY_KEY = {key: label for label, key in PAGE_CHOICES}
 THUMB_BOX = (120, 120)
 CELL_W, CELL_H = 152, 176
 
+# Patrones para el diálogo de archivos, armados desde las extensiones reales.
+IMAGE_PATTERNS = " ".join("*" + ext for ext in sorted(engine.IMAGE_EXTS))
+
 
 class App(tk.Tk):
     def __init__(self):
@@ -186,8 +189,9 @@ class App(tk.Tk):
         right = ttk.Frame(inner)
         right.pack(side="left", fill="y", padx=(8, 0))
         ttk.Button(right, text="Agregar PDF…", command=self.add_pdf).pack(fill="x")
-        ttk.Button(right, text="Agregar carpeta…", command=self.add_folder).pack(fill="x", pady=3)
-        ttk.Button(right, text="Quitar", command=self.remove_inputs).pack(fill="x")
+        ttk.Button(right, text="Agregar fotos…", command=self.add_images).pack(fill="x", pady=3)
+        ttk.Button(right, text="Agregar carpeta…", command=self.add_folder).pack(fill="x")
+        ttk.Button(right, text="Quitar", command=self.remove_inputs).pack(fill="x", pady=(3, 0))
 
         self.lbl_count = ttk.Label(box, textvariable=self.var_count, foreground="#444")
         self.lbl_count.pack(anchor="w", padx=12, pady=(0, 6))
@@ -463,6 +467,14 @@ class App(tk.Tk):
         paths = filedialog.askopenfilenames(
             title="Elegí el PDF con las fotos",
             filetypes=[("PDF", "*.pdf"), ("Todos los archivos", "*.*")],
+        )
+        if paths:
+            self._append_inputs(list(paths))
+
+    def add_images(self):
+        paths = filedialog.askopenfilenames(
+            title="Elegí las fotos (podés seleccionar varias con Ctrl o Shift)",
+            filetypes=[("Imágenes", IMAGE_PATTERNS), ("Todos los archivos", "*.*")],
         )
         if paths:
             self._append_inputs(list(paths))

@@ -23,6 +23,7 @@ from photo_sheets import (  # noqa: E402
     load_photos,
     parse_rotations,
 )
+from photo_sheets.engine import natural_key  # noqa: E402
 
 
 def solid(size, color):
@@ -232,6 +233,56 @@ class TestPageSizes(unittest.TestCase):
         for name, (w, h) in PAGE_SIZES.items():
             self.assertGreater(w, 0, name)
             self.assertGreater(h, 0, name)
+
+
+class TestPhotoLooseFiles(TempDirCase):
+    """Sumar fotos sueltas, no solo un PDF."""
+
+    def test_natural_order_inside_a_folder(self):
+        for index, name in enumerate(
+                ["foto1.jpg", "foto2.jpg", "foto10.jpg", "foto11.jpg", "foto3.jpg"]):
+            path = os.path.join(self.tmp, name)
+            solid((40, 50), "gray").save(path)
+            os.utime(path, (1000 + index, 1000 + index))  # orden de fecha distinto
+
+        loaded = load_photos([self.tmp], verbose=False)
+        self.assertEqual([n for n, _im in loaded],
+                         ["foto1.jpg", "foto2.jpg", "foto3.jpg",
+                          "foto10.jpg", "foto11.jpg"])
+
+    def test_individual_files_keep_the_given_order(self):
+        first = os.path.join(self.tmp, "b.jpg")
+        second = os.path.join(self.tmp, "a.jpg")
+        solid((40, 50), "red").save(first)
+        solid((40, 50), "blue").save(second)
+
+        loaded = load_photos([first, second], verbose=False)
+        self.assertEqual([n for n, _im in loaded], ["b.jpg", "a.jpg"])
+
+    def test_mix_pdf_files_and_folders(self):
+        pdf = write_pdf([solid((60, 80), "red"), solid((60, 80), "green")],
+                        os.path.join(self.tmp, "album.pdf"))
+        subdir = os.path.join(self.tmp, "sueltas")
+        os.makedirs(subdir)
+        solid((60, 80), "blue").save(os.path.join(subdir, "uno.png"))
+
+        loaded = load_photos([pdf, os.path.join(subdir, "uno.png")], verbose=False)
+        self.assertEqual(len(loaded), 3)
+
+    def test_unreadable_file_is_skipped_not_fatal(self):
+        broken = os.path.join(self.tmp, "roto.jpg")
+        with open(broken, "wb") as fh:
+            fh.write(b"no soy una imagen")
+        good = os.path.join(self.tmp, "buena.jpg")
+        solid((40, 50), "blue").save(good)
+
+        loaded = load_photos([broken, good], verbose=False)
+        self.assertEqual([n for n, _im in loaded], ["buena.jpg"])
+
+    def test_natural_key_helper(self):
+        names = ["img10.png", "img9.png", "IMG2.png", "img1.png"]
+        self.assertEqual(sorted(names, key=natural_key),
+                         ["img1.png", "IMG2.png", "img9.png", "img10.png"])
 
 
 if __name__ == "__main__":
